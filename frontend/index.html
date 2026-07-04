@@ -1,0 +1,2405 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BASAH - Banjir Alert System and Hazard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f0f9ff;
+    }
+
+    .font-poppins {
+      font-family: 'Poppins', sans-serif;
+    }
+
+    /* Login Page */
+    .login-container {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 50%, #0369a1 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-box {
+      background: white;
+      border-radius: 24px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+      max-width: 1000px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .login-image {
+      background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+      padding: 60px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      color: white;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .login-image::before {
+      content: '';
+      position: absolute;
+      width: 200%;
+      height: 200%;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      animation: move 20s linear infinite;
+    }
+
+    @keyframes move {
+      0% {
+        transform: translate(0, 0);
+      }
+
+      100% {
+        transform: translate(-50%, -50%);
+      }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 280px;
+      background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+      color: white;
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      overflow-y: auto;
+      transition: transform 0.3s ease;
+      z-index: 1000;
+      box-shadow: 4px 0 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .sidebar-header {
+      padding: 24px 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 45px;
+      height: 45px;
+      background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+
+    .logo-text {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700;
+      font-size: 24px;
+      background: linear-gradient(135deg, #38bdf8, #60a5fa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-menu {
+      padding: 20px 12px;
+    }
+
+    .nav-item {
+      padding: 14px 16px;
+      margin-bottom: 6px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #94a3b8;
+      font-weight: 500;
+    }
+
+    .nav-item:hover,
+    .nav-item.active {
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+    }
+
+    .nav-item i {
+      width: 24px;
+      text-align: center;
+      font-size: 18px;
+    }
+
+    /* Main Content */
+    .main-content {
+      margin-left: 280px;
+      padding: 24px;
+      min-height: 100vh;
+      transition: margin-left 0.3s ease;
+    }
+
+    .top-bar {
+      background: white;
+      border-radius: 16px;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Cards */
+    .card {
+      background: white;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+      margin-bottom: 24px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 600;
+      font-size: 18px;
+      color: #1e293b;
+    }
+
+    /* Status Badges */
+    .status-badge {
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-normal {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .status-waspada {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .status-siaga {
+      background: #fed7aa;
+      color: #c2410c;
+    }
+
+    .status-bahaya {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    /* Map */
+    #map,
+    #mapRisk {
+      height: 500px;
+      border-radius: 16px;
+      z-index: 1;
+    }
+
+    /* Chart */
+    .chart-container {
+      position: relative;
+      height: 300px;
+    }
+
+    /* Sensor Grid */
+    .sensor-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+    }
+
+    .sensor-card {
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border-radius: 16px;
+      padding: 20px;
+      border-left: 4px solid #0ea5e9;
+      transition: transform 0.3s;
+    }
+
+    .sensor-card:hover {
+      transform: translateY(-5px);
+    }
+
+    /* Alert Banner */
+    .alert-banner {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: white;
+      padding: 16px 24px;
+      border-radius: 12px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.9;
+      }
+    }
+
+    /* Mobile */
+    .menu-toggle {
+      display: none;
+      background: none;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      color: #0f172a;
+    }
+
+    @media (max-width: 1024px) {
+      .sidebar {
+        transform: translateX(-100%);
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .main-content {
+        margin-left: 0;
+      }
+
+      .menu-toggle {
+        display: block;
+      }
+
+      .login-box {
+        grid-template-columns: 1fr;
+      }
+
+      .login-image {
+        display: none;
+      }
+    }
+
+    /* News */
+    .news-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+    }
+
+    .news-card {
+      background: white;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+      transition: transform 0.3s;
+    }
+
+    .news-card:hover {
+      transform: translateY(-5px);
+    }
+
+    .news-image {
+      height: 180px;
+      background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+    }
+
+    .news-content {
+      padding: 20px;
+    }
+
+    /* Documents */
+    .doc-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px;
+      background: #f8fafc;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .doc-item:hover {
+      background: #e0f2fe;
+      transform: translateX(5px);
+    }
+
+    .doc-icon {
+      width: 48px;
+      height: 48px;
+      background: #dc2626;
+      color: white;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    /* Footer */
+    .footer {
+      background: white;
+      border-radius: 20px;
+      padding: 32px;
+      margin-top: 32px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    }
+
+    /* Weather Widget */
+    .weather-widget {
+      background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+      color: white;
+      padding: 24px;
+      border-radius: 16px;
+      text-align: center;
+    }
+
+    .weather-temp {
+      font-size: 48px;
+      font-weight: 700;
+      margin: 10px 0;
+    }
+
+    /* CHATBOT */
+    .chatbot-btn {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      width: 65px;
+      height: 65px;
+      background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      cursor: pointer;
+      box-shadow: 0 10px 40px rgba(14, 165, 233, 0.5);
+      z-index: 9999;
+      transition: all 0.3s;
+      border: none;
+    }
+
+    .chatbot-btn:hover {
+      transform: scale(1.1) rotate(5deg);
+    }
+
+    .chatbot-btn .notification-dot {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 18px;
+      height: 18px;
+      background: #ef4444;
+      border-radius: 50%;
+      border: 3px solid white;
+      animation: ping 2s infinite;
+    }
+
+    @keyframes ping {
+      0% {
+        transform: scale(1);
+        opacity: 1;
+      }
+
+      75%,
+      100% {
+        transform: scale(1.3);
+        opacity: 0;
+      }
+    }
+
+    .chatbot-window {
+      position: fixed;
+      bottom: 110px;
+      right: 30px;
+      width: 400px;
+      max-width: calc(100vw - 40px);
+      height: 600px;
+      max-height: calc(100vh - 150px);
+      background: white;
+      border-radius: 24px;
+      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.2);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 9999;
+      animation: slideUp 0.3s ease;
+    }
+
+    .chatbot-window.active {
+      display: flex;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .chatbot-header {
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      color: white;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .chatbot-avatar {
+      width: 45px;
+      height: 45px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+
+    .chatbot-info {
+      flex: 1;
+    }
+
+    .chatbot-name {
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .chatbot-status {
+      font-size: 12px;
+      opacity: 0.9;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chatbot-status::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      background: #10b981;
+      border-radius: 50%;
+    }
+
+    .chatbot-close {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: white;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chatbot-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .message {
+      max-width: 80%;
+      padding: 12px 16px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.5;
+      animation: messageIn 0.3s ease;
+    }
+
+    @keyframes messageIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .message.bot {
+      background: white;
+      color: #1e293b;
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    .message.user {
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      color: white;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message.typing {
+      display: flex;
+      gap: 4px;
+      padding: 16px;
+    }
+
+    .message.typing span {
+      width: 8px;
+      height: 8px;
+      background: #94a3b8;
+      border-radius: 50%;
+      animation: typing 1.4s infinite;
+    }
+
+    .message.typing span:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .message.typing span:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes typing {
+
+      0%,
+      60%,
+      100% {
+        transform: translateY(0);
+        opacity: 0.4;
+      }
+
+      30% {
+        transform: translateY(-10px);
+        opacity: 1;
+      }
+    }
+
+    .quick-replies {
+      padding: 12px 20px;
+      background: white;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .quick-reply {
+      padding: 8px 14px;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 20px;
+      font-size: 12px;
+      color: #0369a1;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-weight: 500;
+    }
+
+    .quick-reply:hover {
+      background: #0ea5e9;
+      color: white;
+      border-color: #0ea5e9;
+    }
+
+    .chatbot-input {
+      padding: 16px 20px;
+      background: white;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      gap: 10px;
+    }
+
+    .chatbot-input input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #e2e8f0;
+      border-radius: 24px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .chatbot-input input:focus {
+      border-color: #0ea5e9;
+    }
+
+    .chatbot-input button {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @media (max-width: 768px) {
+      .chatbot-window {
+        right: 10px;
+        left: 10px;
+        width: auto;
+        bottom: 100px;
+      }
+
+      .chatbot-btn {
+        bottom: 20px;
+        right: 20px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- LOGIN -->
+  <div id="loginPage" class="login-container">
+    <div class="login-box">
+      <div class="login-image">
+        <div style="position: relative; z-index: 1; text-align: center;">
+          <div style="font-size: 80px; margin-bottom: 20px;">💧</div>
+          <h1 style="font-family: 'Poppins', sans-serif; font-size: 36px; font-weight: 700; margin-bottom: 12px;">BASAH
+          </h1>
+          <p style="font-size: 18px; opacity: 0.9;">Banjir Alert System and Hazard</p>
+        </div>
+      </div>
+      <div style="padding: 60px 40px;">
+        <h2
+          style="font-family: 'Poppins', sans-serif; font-size: 28px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">
+          Selamat Datang</h2>
+        <form id="loginForm" onsubmit="handleLogin(event)">
+          <div style="margin-bottom: 20px;">
+            <label style="display: block; font-weight: 600; color: #334155; margin-bottom: 8px;">Email</label>
+            <input type="email" id="email" required class="w-full px-4 py-3 border border-gray-300 rounded-xl"
+              placeholder="admin@basah.id" value="admin@basah.id">
+          </div>
+          <div style="margin-bottom: 24px;">
+            <label style="display: block; font-weight: 600; color: #334155; margin-bottom: 8px;">Password</label>
+            <input type="password" id="password" required class="w-full px-4 py-3 border border-gray-300 rounded-xl"
+              placeholder="••••••••" value="password">
+          </div>
+          <button type="submit"
+            class="w-full bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-semibold py-3 rounded-xl">Masuk
+            Dashboard</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="mainApp" style="display: none;">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-icon">💧</div>
+        <div class="logo-text">BASAH</div>
+      </div>
+      <nav class="nav-menu">
+        <div class="nav-item active" onclick="showSection('dashboard', this)"><i
+            class="fas fa-home"></i><span>Dashboard</span></div>
+        <div class="nav-item" onclick="showSection('monitoring', this)"><i
+            class="fas fa-chart-line"></i><span>Monitoring Real-Time</span></div>
+        <div class="nav-item" onclick="showSection('peta', this)"><i class="fas fa-map-marked-alt"></i><span>Peta
+            Risiko</span></div>
+        <div class="nav-item" onclick="showSection('cuaca', this)"><i class="fas fa-cloud-sun"></i><span>Cuaca &
+            Prediksi</span></div>
+        <div class="nav-item" onclick="showSection('peringatan', this)"><i class="fas fa-bell"></i><span>Early
+            Warning</span><span class="ml-auto bg-red-500 text-xs px-2 py-1 rounded-full" id="alertCount">3</span></div>
+        <div class="nav-item" onclick="showSection('riwayat', this)"><i class="fas fa-history"></i><span>Riwayat
+            Data</span></div>
+        <div class="nav-item" onclick="showSection('sensor', this)"><i class="fas fa-microchip"></i><span>Manajemen
+            Sensor</span></div>
+        <div class="nav-item" onclick="showSection('laporan', this)"><i class="fas fa-file-pdf"></i><span>Laporan</span>
+        </div>
+        <div class="nav-item" onclick="showSection('pengguna', this)"><i class="fas fa-users"></i><span>Pengguna</span>
+        </div>
+        <div style="margin-top: 40px; padding: 0 16px;">
+          <div
+            style="font-size: 12px; color: #64748b; text-transform: uppercase; font-weight: 600; margin-bottom: 12px;">
+            System</div>
+          <div class="nav-item" onclick="handleLogout()"><i class="fas fa-sign-out-alt"></i><span>Keluar</span></div>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="top-bar">
+        <button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+        <div style="display: flex; align-items: center; gap: 20px;">
+          <div style="text-align: right;">
+            <div style="font-weight: 600; color: #1e293b;">Admin BASAH</div>
+            <div style="font-size: 13px; color: #64748b;">Administrator</div>
+          </div>
+          <div
+            style="width: 45px; height: 45px; background: linear-gradient(135deg, #38bdf8, #0ea5e9); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: white; font-size: 20px;">
+            👤</div>
+        </div>
+      </div>
+
+      <div id="alertBanner" class="alert-banner" style="display: none;">
+        <i class="fas fa-exclamation-triangle" style="font-size: 24px;"></i>
+        <div>
+          <div style="font-weight: 700; font-size: 16px;">Peringatan Dini Banjir!</div>
+          <div style="opacity: 0.9;">Ketinggian air di Pos Ciliwung mencapai 250 cm.</div>
+        </div>
+      </div>
+
+      <!-- DASHBOARD -->
+      <section id="dashboard" class="section-content">
+        <div style="margin-bottom: 24px;">
+          <h1
+            style="font-family: 'Poppins', sans-serif; font-size: 28px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">
+            Dashboard</h1>
+          <p style="color: #64748b;">Pantau kondisi banjir dan cuaca secara real-time</p>
+        </div>
+
+        <div class="sensor-grid" style="margin-bottom: 24px;">
+          <div class="sensor-card" style="border-left-color: #10b981;">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
+              <div>
+                <div style="color: #64748b; font-size: 14px; margin-bottom: 4px;">Status Sistem</div>
+                <div style="font-family: 'Poppins', sans-serif; font-size: 24px; font-weight: 700; color: #10b981;">
+                  Normal</div>
+              </div>
+              <div
+                style="width: 40px; height: 40px; background: #dcfce7; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #10b981;">
+                <i class="fas fa-check-circle"></i></div>
+            </div>
+            <div style="font-size: 13px; color: #64748b;">47 sensor aktif</div>
+          </div>
+          <div class="sensor-card" style="border-left-color: #f59e0b;">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
+              <div>
+                <div style="color: #64748b; font-size: 14px; margin-bottom: 4px;">Curah Hujan</div>
+                <div style="font-family: 'Poppins', sans-serif; font-size: 24px; font-weight: 700; color: #f59e0b;"
+                  id="rainfall">42 mm/jam</div>
+              </div>
+              <div
+                style="width: 40px; height: 40px; background: #fef3c7; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #f59e0b;">
+                <i class="fas fa-cloud-rain"></i></div>
+            </div>
+            <div style="font-size: 13px; color: #64748b;">Kategori: Tinggi</div>
+          </div>
+          <div class="sensor-card" style="border-left-color: #3b82f6;">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
+              <div>
+                <div style="color: #64748b; font-size: 14px; margin-bottom: 4px;">Ketinggian Air</div>
+                <div style="font-family: 'Poppins', sans-serif; font-size: 24px; font-weight: 700; color: #3b82f6;"
+                  id="waterLevel">187 cm</div>
+              </div>
+              <div
+                style="width: 40px; height: 40px; background: #dbeafe; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #3b82f6;">
+                <i class="fas fa-water"></i></div>
+            </div>
+            <div style="font-size: 13px; color: #64748b;">Pos Ciliwung</div>
+          </div>
+          <div class="sensor-card" style="border-left-color: #8b5cf6;">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
+              <div>
+                <div style="color: #64748b; font-size: 14px; margin-bottom: 4px;">Warga Terdaftar</div>
+                <div style="font-family: 'Poppins', sans-serif; font-size: 24px; font-weight: 700; color: #8b5cf6;">
+                  12,430</div>
+              </div>
+              <div
+                style="width: 40px; height: 40px; background: #ede9fe; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #8b5cf6;">
+                <i class="fas fa-users"></i></div>
+            </div>
+            <div style="font-size: 13px; color: #64748b;">+128 hari ini</div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 24px;">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Peta Sebaran Sensor</div><span class="status-badge status-normal"><span
+                  class="w-2 h-2 bg-green-500 rounded-full"></span>Live</span>
+            </div>
+            <div id="map"></div>
+          </div>
+          <div>
+            <div class="weather-widget" style="margin-bottom: 24px;">
+              <div style="font-size: 14px; opacity: 0.9;">Cuaca Jakarta</div>
+              <div class="weather-temp">29°C</div>
+              <div style="font-size: 18px; margin-bottom: 16px;">⛈️ Hujan Ringan</div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: left;">
+                <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 8px;">
+                  <div style="font-size: 12px; opacity: 0.8;">Kelembapan</div>
+                  <div style="font-weight: 600;">82%</div>
+                </div>
+                <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 8px;">
+                  <div style="font-size: 12px; opacity: 0.8;">Angin</div>
+                  <div style="font-weight: 600;">18 km/h</div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title" style="margin-bottom: 16px;">Prediksi Banjir</div>
+              <div style="text-align: center; padding: 20px 0;">
+                <div style="font-size: 48px; font-weight: 700; color: #f59e0b; margin-bottom: 8px;">72%</div>
+                <div style="color: #64748b; font-size: 14px;">Potensi banjir dalam 6 jam</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Aktual & Informasi</div>
+          </div>
+          <div class="news-grid">
+            <div class="news-card">
+              <div class="news-image">🌊</div>
+              <div class="news-content">
+                <div style="font-size: 12px; color: #38bdf8; font-weight: 600; margin-bottom: 8px;">PERINGATAN DINI
+                </div>
+                <h3 style="font-family: 'Poppins', sans-serif; font-weight: 600; color: #1e293b; margin-bottom: 8px;">
+                  Status Siaga 2 di DAS Ciliwung</h3>
+                <p style="color: #64748b; font-size: 14px;">Ketinggian air mencapai 187 cm.</p>
+              </div>
+            </div>
+            <div class="news-card">
+              <div class="news-image" style="background: linear-gradient(135deg, #10b981, #059669);"></div>
+              <div class="news-content">
+                <div style="font-size: 12px; color: #10b981; font-weight: 600; margin-bottom: 8px;">SISTEM</div>
+                <h3 style="font-family: 'Poppins', sans-serif; font-weight: 600; color: #1e293b; margin-bottom: 8px;">
+                  Penambahan 5 Sensor Baru</h3>
+                <p style="color: #64748b; font-size: 14px;">Sensor IoT baru di Jakarta Timur.</p>
+              </div>
+            </div>
+            <div class="news-card">
+              <div class="news-image" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed);">📊</div>
+              <div class="news-content">
+                <div style="font-size: 12px; color: #8b5cf6; font-weight: 600; margin-bottom: 8px;">LAPORAN</div>
+                <h3 style="font-family: 'Poppins', sans-serif; font-weight: 600; color: #1e293b; margin-bottom: 8px;">
+                  Laporan Bulanan Mei 2026</h3>
+                <p style="color: #64748b; font-size: 14px;">Download laporan lengkap.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MONITORING -->
+      <section id="monitoring" class="section-content" style="display: none;">
+        <div style="margin-bottom: 24px;">
+          <h1
+            style="font-family: 'Poppins', sans-serif; font-size: 28px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">
+            Monitoring Real-Time</h1>
+          <p style="color: #64748b;">Data sensor diperbarui setiap 10 detik</p>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Grafik Ketinggian Air & Curah Hujan (24 Jam)</div>
+            <div style="display: flex; gap: 12px;">
+              <button class="px-4 py-2 bg-blue-500 text-white rounded-lg text-sm">24 Jam</button>
+              <button class="px-4 py-2 bg-gray-100 text-gray-600 rounded-lg text-sm">7 Hari</button>
+            </div>
+          </div>
+          <div class="chart-container"><canvas id="monitoringChart"></canvas></div>
+        </div>
+        <div class="sensor-grid">
+          <div class="card">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+              <div
+                style="width: 48px; height: 48px; background: #dbeafe; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #3b82f6; font-size: 24px;">
+                <i class="fas fa-water"></i></div>
+              <div>
+                <div style="font-weight: 600; color: #1e293b;">Ketinggian Air</div>
+                <div style="font-size: 13px; color: #64748b;">Pos Ciliwung</div>
+              </div>
+            </div>
+            <div style="font-size: 36px; font-weight: 700; color: #3b82f6; margin-bottom: 8px;" id="monitorWater">187 cm
+            </div>
+            <div class="status-badge status-siaga"><i class="fas fa-exclamation-circle"></i> Siaga 2</div>
+          </div>
+          <div class="card">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+              <div
+                style="width: 48px; height: 48px; background: #fef3c7; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #f59e0b; font-size: 24px;">
+                <i class="fas fa-cloud-rain"></i></div>
+              <div>
+                <div style="font-weight: 600; color: #1e293b;">Curah Hujan</div>
+                <div style="font-size: 13px; color: #64748b;">Stasiun Bogor</div>
+              </div>
+            </div>
+            <div style="font-size: 36px; font-weight: 700; color: #f59e0b; margin-bottom: 8px;" id="monitorRain">42 mm/j
+            </div>
+            <div class="status-badge status-waspada"><i class="fas fa-exclamation-triangle"></i> Tinggi</div>
+          </div>
+          <div class="card">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+              <div
+                style="width: 48px; height: 48px; background: #dcfce7; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #10b981; font-size: 24px;">
+                <i class="fas fa-tachometer-alt"></i></div>
+              <div>
+                <div style="font-weight: 600; color: #1e293b;">Debit Sungai</div>
+                <div style="font-size: 13px; color: #64748b;">Katulampa</div>
+              </div>
+            </div>
+            <div style="font-size: 36px; font-weight: 700; color: #10b981; margin-bottom: 8px;">24 m³/s</div>
+            <div class="status-badge status-normal"><i class="fas fa-check-circle"></i> Aman</div>
+          </div>
+          <div class="card">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+              <div
+                style="width: 48px; height: 48px; background: #ede9fe; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #8b5cf6; font-size: 24px;">
+                <i class="fas fa-tint"></i></div>
+              <div>
+                <div style="font-weight: 600; color: #1e293b;">Kelembapan Tanah</div>
+                <div style="font-size: 13px; color: #64748b;">Sensor #27</div>
+              </div>
+            </div>
+            <div style="font-size: 36px; font-weight: 700; color: #8b5cf6; margin-bottom: 8px;">78%</div>
+            <div class="status-badge status-waspada"><i class="fas fa-exclamation-triangle"></i> Jenuh</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PETA -->
+      <section id="peta" class="section-content" style="display: none;">
+        <div style="margin-bottom: 24px;">
+          <h1
+            style="font-family: 'Poppins', sans-serif; font-size: 28px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">
+            Peta Sebaran Risiko Banjir</h1>
+          <p style="color: #64748b;">Visualisasi zona risiko dan titik sensor aktif</p>
+        </div>
+        <div class="card">
+          <div style="display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="width: 16px; height: 16px; background: #ef4444; border-radius: 4px;"></div><span
+                style="font-size: 14px; color: #64748b;">Zona Merah (Bahaya)</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="width: 16px; height: 16px; background: #f59e0b; border-radius: 4px;"></div><span
+                style="font-size: 14px; color: #64748b;">Zona Oranye (Siaga)</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="width: 16px; height: 16px; background: #10b981; border-radius: 4px;"></div><span
+                style="font-size: 14px; color: #64748b;">Zona Hijau (Aman)</span>
+            </div>
+          </div>
+          <div id="mapRisk" style="height: 600px; border-radius: 16px;"></div>
+        </div>
+      </section>
+
+      <!-- CUACA -->
+      <section id="cuaca" class="section-content" style="display: none;">
+        <div style="margin-bottom: 24px;">
+          <h1
+            style="font-family: 'Poppins', sans-serif; font-size: 28px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">
+            Cuaca & Prediksi</h1>
+          <p style="color: #64748b;">Integrasi data BMKG dan prediksi AI</p>
+        </div>
+        <div
+          style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; margin-bottom: 24px;">
+          <div class="weather-widget">
+            <div style="font-size: 14px; opacity: 0.9; margin-bottom: 8px;">Jakarta Selatan</div>
+            <div style="font-size: 64px; margin: 10px 0;">⛈️</div>
+            <div class="weather-temp">29°C</div>
+            <div style="font-size: 18px; margin-bottom: 20px;">Hujan Ringan</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 8px;">
+                <div style="font-size: 12px; opacity: 0.8;">Kelembapan</div>
+                <div style="font-weight: 600; font-size: 18px;">82%</div>
+              </div>
+              <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 8px;">
+                <div style="font-size: 12px; opacity: 0.8;">Angin</div>
+                <div style="font-weight: 600; font-size: 18px;">18 km/h</div>
+              </div>
+              <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 8px;">
+                <div style="font-size: 12px; opacity: 0.8;">UV Index</div>
+                <div style="font-weight: 600; font-size: 18px;">4</div>
+              </div>
+              <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 8px;">
+                <div style="font-size: 12px; opacity: 0.8;">Tekanan</div>
+                <div style="font-weight: 600; font-size: 18px;">1012 hPa</div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom: 20px;">Prakiraan 24 Jam</div>
+            <div>
+              <div
+                style="display: flex; align-items: center; gap: 16px; padding: 16px; background: #f8fafc; border-radius: 12px; margin-bottom: 12px;">
+                <div style="font-weight: 600; color: #1e293b; width: 60px;">15:00</div>
+                <div style="font-size: 24px;">🌦️</div>
+                <div style="flex: 1;">
+                  <div style="font-weight: 600; color: #1e293b;">Hujan Sedang</div>
+                  <div style="font-size: 13px; color: #64748b;">Intensitas: 25mm/jam</div>
+                </div>
+                <div style="font-weight: 700; color: #3b82f6;">28°C</div>
+              </div>
+              <div
+                style="display: flex; align-items: center; gap: 16px; padding: 16px; background: #fef3c7; border-radius: 12px; margin-bottom: 12px;">
+                <div style="font-weight: 600; color: #1e293b; width: 60px;">16:00</div>
+                <div style="font-size: 24px;">⛈️</div>
+                <div style="flex: 1;">
+                  <div style="font-weight: 600; color: #1e293b;">Hujan Deras</div>
+                  <div style="font-size: 13px; color: #64748b;">Intensitas: 50mm/jam</div>
+                </div>
+                <div style="font-weight: 700; color: #f59e0b;">26°C</div>
+              </div>
+            </div>
+          </div>
+          <div class="card" style="background: linear-gradient(135deg, #1e293b, #0f172a); color: white;">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
+              <i class="fas fa-brain" style="font-size: 24px; color: #38bdf8;"></i>
+              <div class="card-title" style="color: white;">Prediksi AI Banjir</div>
+            </div>
+            <div style="text-align: center; padding: 30px 0;">
+              <div style="font-size: 64px; font-weight: 700; color: #f59e0b; margin-bottom: 12px;">72%</div>
+              <div style="font-size: 18px; opacity: 0.9; margin-bottom: 24px;">Potensi Banjir (6 jam)</div>
+              <div style="background: rgba(255,255,255,0.1); padding: 16px; border-radius: 12px; text-align: left;">
+                <div style="font-weight: 600; margin-bottom: 12px; color: #38bdf8;">Faktor Pemicu:</div>
+                <ul style="list-style: none; font-size: 14px; opacity: 0.9;">
+                  <li style="margin-bottom: 8px;">• Curah hujan hulu >40mm/jam</li>
+                  <li style="margin-bottom: 8px;">• Tanah jenuh air (78%)</li>
+                  <li>• Pasang laut tinggi sore ini</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PERINGATAN -->
+      <section id="peringatan" class="section-content" style="display: none;">
+        <div style="margin-bottom: 24px;">
+          <h1
+            style="font-family: 'Poppins', sans-serif; font-size: 28px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">
+            Early Warning System</h1>
+          <p style="color: #64748b;">Notifikasi dan peringatan dini banjir</p>
+        </div>
+        <div class="alert-banner" style="margin-bottom: 24px;">
+          <i class="fas fa-exclamation-triangle" style="font-size: 24px;"></i>
+          <div style="flex: 1;">
+            <div style="font-weight: 700; font-size: 16px;">Peringatan Dini Banjir!</div>
+            <div style="opacity: 0.9;">Ketinggian air di Pos Ciliwung mencapai 250 cm.</div>
+          </div>
+          <button
+            style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 8px 16px; border-radius: 8px; cursor: pointer;">Detail</button>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Riwayat Peringatan</div><button
+              style="background: #38bdf8; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600;"><i
+                class="fas fa-download"></i> Export</button>
+          </div>
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr style="border-bottom: 2px solid #e2e8f0;">
+                  <th style="text-align: left; padding: 12px; color: #64748b;">Waktu</th>
+                  <th style="text-align: left; padding: 12px; color: #64748b;">Lokasi</th>
+                  <th style="text-align: left; padding: 12px; color: #64748b;">Jenis</th>
+                  <th style="text-align: left; padding: 12px; color: #64748b;">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="border-bottom: 1px solid #f1f5f9;">
+                  <td style="padding: 16px 12px;">Hari ini, 14:32</td>
+                  <td style="padding: 16px 12px;">Pos Ciliwung</td>
+                  <td style="padding: 16px 12px;"><span class="status-badge status-siaga">Siaga 2</span></td>
+                  <td style="padding: 16px 12px;"><span style="color: #f59e0b;">●</span> Aktif</td>
+                </tr>
+                <tr style="border-bottom: 1px solid #f1f5f9;">
+                  <td style="padding: 16px 12px;">Hari ini, 12:15</td>
+                  <td style="padding: 16px 12px;">Stasiun Bogor</td>
+                  <td style="padding: 16px 12px;"><span class="status-badge status-waspada">Waspada</span></td>
+                  <td style="padding: 16px 12px;"><span style="color: #10b981;">●</span> Selesai</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIWAYAT -->
+      <section id="riwayat" class="section-content" style="display: none;">
+        <div style="margin-bottom: 24px;">
+          <h1
+            style="font-family: 'Poppins', sans-serif; font-size: 28px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">
+            Riwayat Data</h1>
+          <p style="color: #64748b;">Arsip data sensor dan laporan historis</p>
+        </div>
+        <div class="card">
+          <div style="display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap;">
+            <input type="date" class="px-4 py-2 border border-gray-300 rounded-lg">
+            <input type="date" class="px-4 py-2 border border-gray-300 rounded-lg">
+            <select class="px-4 py-2 border border-gray-300 rounded-lg">
+              <option>Semua Sensor</option>
+              <option>Ketinggian Air</option>
+            </select>
+            <button
+              style="background: #38bdf8; color: white; border: none; padding: 8px 20px; border-radius: 8px; cursor: pointer; font-weight: 600;"><i
+                class="fas fa-search"></i> Filter</button>
+          </div>
+          <div class="chart-container" style="height: 400px;"><canvas id="historyChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Download Laporan</div>
+          </div>
+          <div class="doc-item">
+            <div class="doc-icon"><i class="fas fa-file-pdf"></i></div>
+            <div style="flex: 1;">
+              <div style="font-weight: 600; color: #1e293b;">Laporan Bulanan Mei 2026</div>
+              <div style="font-size: 13px; color: #64748b;">PDF · 2.4 MB</div>
+            </div>
+            <button
+              style="background: #38bdf8; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer;"><i
+                class="fas fa-download"></i></button>
+          </div>
+        </div>
+      </section>
+
+<!-- SENSOR -->
+<section id="sensor" class="section-content" style="display: none;">
+  <div style="margin-bottom: 24px;">
+    <h1 style="font-family: 'Poppins', sans-serif; font-size: 28px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">
+      Manajemen Sensor</h1>
+    <p style="color: #64748b;">Monitoring dan konfigurasi perangkat IoT</p>
+  </div>
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+    <!-- ✅ Tambah onclick -->
+    <button onclick="openAddSensorModal()" style="background: #38bdf8; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600;">
+      <i class="fas fa-plus"></i> Tambah Sensor</button>
+    <!-- ✅ Tambah id untuk stats -->
+    <div id="sensorStats" style="color: #64748b; font-size: 14px;">
+      <span style="color: #10b981; font-weight: 600;">47</span> Aktif · 
+      <span style="color: #f59e0b; font-weight: 600;">2</span> Maintenance
+    </div>
+  </div>
+  <div class="card">
+    <table style="width: 100%; border-collapse: collapse;">
+      <thead>
+        <tr style="border-bottom: 2px solid #e2e8f0;">
+          <th style="text-align: left; padding: 12px; color: #64748b;">ID Sensor</th>
+          <th style="text-align: left; padding: 12px; color: #64748b;">Lokasi</th>
+          <th style="text-align: left; padding: 12px; color: #64748b;">Tipe</th>
+          <th style="text-align: left; padding: 12px; color: #64748b;">Status</th>
+          <th style="text-align: left; padding: 12px; color: #64748b;">Baterai</th>
+          <th style="text-align: left; padding: 12px; color: #64748b;">Aksi</th>
+        </tr>
+      </thead>
+      <!-- ✅ Kosongkan tbody, biarkan JavaScript yang render -->
+      <tbody>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- MODAL FORM TAMBAH/EDIT SENSOR -->
+<div id="sensorModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;">
+  <div style="background: white; border-radius: 16px; padding: 32px; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <h2 style="font-family: 'Poppins', sans-serif; font-size: 24px; font-weight: 700; color: #1e293b;" id="sensorModalTitle">Tambah Sensor</h2>
+      <button onclick="closeSensorModal()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #64748b;">&times;</button>
+    </div>
+    <form id="sensorForm" onsubmit="saveSensor(event)">
+      <input type="hidden" id="sensorDeviceId">
+      <div style="margin-bottom: 20px;">
+        <label style="display: block; font-weight: 600; color: #334155; margin-bottom: 8px;">ID Sensor (Opsional)</label>
+        <input type="text" id="sensorDeviceIdInput" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="SNS-003 (kosongkan untuk auto-generate)">
+      </div>
+      <div style="margin-bottom: 20px;">
+        <label style="display: block; font-weight: 600; color: #334155; margin-bottom: 8px;">Lokasi</label>
+        <input type="text" id="sensorDeviceLokasi" required class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="Contoh: Pos Ciliwung">
+      </div>
+      <div style="margin-bottom: 20px;">
+        <label style="display: block; font-weight: 600; color: #334155; margin-bottom: 8px;">Tipe</label>
+        <select id="sensorDeviceTipe" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+          <option value="Ketinggian Air">Ketinggian Air</option>
+          <option value="Curah Hujan">Curah Hujan</option>
+          <option value="Debit Sungai">Debit Sungai</option>
+          <option value="Kelembapan Tanah">Kelembapan Tanah</option>
+          <option value="Suhu Udara">Suhu Udara</option>
+        </select>
+      </div>
+      <div style="margin-bottom: 20px;">
+        <label style="display: block; font-weight: 600; color: #334155; margin-bottom: 8px;">Status</label>
+        <select id="sensorDeviceStatus" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+          <option value="Online">Online</option>
+          <option value="Maintenance">Maintenance</option>
+          <option value="Offline">Offline</option>
+        </select>
+      </div>
+      <div style="margin-bottom: 20px;">
+        <label style="display: block; font-weight: 600; color: #334155; margin-bottom: 8px;">Baterai (%)</label>
+        <input type="number" id="sensorDeviceBaterai" min="0" max="100" required class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="85">
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button type="button" onclick="closeSensorModal()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg">Batal</button>
+        <button type="submit" class="px-4 py-2 bg-blue-500 text-white rounded-lg">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+      <!-- LAPORAN -->
+      <section id="laporan" class="section-content" style="display: none;">
+        <div style="margin-bottom: 24px;">
+          <h1
+            style="font-family: 'Poppins', sans-serif; font-size: 28px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">
+            Laporan & Dokumen</h1>
+          <p style="color: #64748b;">Dokumen resmi dan publikasi</p>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Dokumen Tersedia</div>
+          </div>
+          <div class="doc-item">
+            <div class="doc-icon"><i class="fas fa-file-pdf"></i></div>
+            <div style="flex: 1;">
+              <div style="font-weight: 600; color: #1e293b;">SOP Penanganan Banjir 2026</div>
+              <div style="font-size: 13px; color: #64748b;">PDF · 1.8 MB</div>
+            </div>
+            <button
+              style="background: #38bdf8; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer;"><i
+                class="fas fa-download"></i></button>
+          </div>
+          <div class="doc-item">
+            <div class="doc-icon" style="background: #3b82f6;"><i class="fas fa-file-excel"></i></div>
+            <div style="flex: 1;">
+              <div style="font-weight: 600; color: #1e293b;">Data Sensor Januari-Mei 2026</div>
+              <div style="font-size: 13px; color: #64748b;">XLSX · 4.2 MB</div>
+            </div>
+            <button
+              style="background: #38bdf8; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer;"><i
+                class="fas fa-download"></i></button>
+          </div>
+        </div>
+      </section>
+
+<!-- PENGGUNA -->
+<section id="pengguna" class="section-content" style="display: none;">
+  <div style="margin-bottom: 24px;">
+    <h1 style="font-family: 'Poppins', sans-serif; font-size: 28px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">
+      Manajemen Pengguna</h1>
+    <p style="color: #64748b;">Kelola akses dan hak pengguna sistem</p>
+  </div>
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+    <!-- ✅ PERUBAHAN 1: Tambah onclick="openAddModal()" -->
+    <button onclick="openAddModal()" style="background: #38bdf8; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600;">
+      <i class="fas fa-user-plus"></i> Tambah Pengguna</button>
+    <!-- ✅ PERUBAHAN 2: Tambah id="searchUserInput" -->
+    <input type="text" id="searchUserInput" placeholder="Cari pengguna..." class="px-4 py-2 border border-gray-300 rounded-lg"
+      style="outline: none; width: 250px;">
+  </div>
+  <div class="card">
+    <table style="width: 100%; border-collapse: collapse;">
+      <thead>
+        <tr style="border-bottom: 2px solid #e2e8f0;">
+          <th style="text-align: left; padding: 12px; color: #64748b;">Nama</th>
+          <th style="text-align: left; padding: 12px; color: #64748b;">Email</th>
+          <th style="text-align: left; padding: 12px; color: #64748b;">Role</th>
+          <th style="text-align: left; padding: 12px; color: #64748b;">Status</th>
+        </tr>
+      </thead>
+      <!-- ✅ PERUBAHAN 3: Kosongkan tbody, biarkan JavaScript yang render -->
+      <tbody>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+      <footer class="footer">
+        <div style="text-align: center; color: #94a3b8; font-size: 14px;">© 2026 BASAH - Banjir Alert System and Hazard.
+        </div>
+      </footer>
+    </main>
+
+    <!-- CHATBOT -->
+    <button class="chatbot-btn" id="chatbotBtn" onclick="toggleChatbot()">
+      <span class="notification-dot"></span>
+      <i class="fas fa-comments"></i>
+    </button>
+
+    <div class="chatbot-window" id="chatbotWindow">
+      <div class="chatbot-header">
+        <div class="chatbot-avatar">💧</div>
+        <div class="chatbot-info">
+          <div class="chatbot-name">Tetes - Asisten BASAH</div>
+          <div class="chatbot-status">Online · Siap membantu</div>
+        </div>
+        <button class="chatbot-close" onclick="toggleChatbot()"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="chatbot-messages" id="chatMessages"></div>
+      <div class="quick-replies" id="quickReplies">
+        <button class="quick-reply" onclick="sendQuickReply('Bagaimana kondisi banjir saat ini?')">Kondisi
+          banjir</button>
+        <button class="quick-reply" onclick="sendQuickReply('Cuaca hari ini bagaimana?')">Cuaca hari ini</button>
+        <button class="quick-reply" onclick="sendQuickReply('Apakah akan terjadi banjir?')">Potensi banjir</button>
+        <button class="quick-reply" onclick="sendQuickReply('Tips evakuasi banjir')">Tips evakuasi</button>
+      </div>
+      <form class="chatbot-input" id="chatForm" onsubmit="sendMessage(event)">
+        <input type="text" id="chatInput" placeholder="Tanya tentang banjir, cuaca, atau evakuasi..."
+          autocomplete="off">
+        <button type="submit"><i class="fas fa-paper-plane"></i></button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Login
+    function handleLogin(e) {
+      e.preventDefault();
+      document.getElementById('loginPage').style.display = 'none';
+      document.getElementById('mainApp').style.display = 'block';
+      setTimeout(() => { initMaps(); initCharts(); startRealTimeUpdates(); }, 100);
+    }
+
+    function handleLogout() { if (confirm('Yakin ingin keluar?')) location.reload(); }
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+    function showSection(sectionId, element) {
+      document.querySelectorAll('.section-content').forEach(s => s.style.display = 'none');
+      document.getElementById(sectionId).style.display = 'block';
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      if (element) element.classList.add('active');
+      if (window.innerWidth <= 1024) document.getElementById('sidebar').classList.remove('open');
+      if (sectionId === 'peta' && typeof mapRisk !== 'undefined') setTimeout(() => mapRisk.invalidateSize(), 100);
+    }
+
+    // Maps
+    let map, mapRisk;
+    function initMaps() {
+      map = L.map('map').setView([-6.2088, 106.8456], 12);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+      const sensors = [{ lat: -6.2088, lng: 106.8456, name: 'Pos Ciliwung', status: 'siaga' }, { lat: -6.2297, lng: 106.8200, name: 'Stasiun Bogor', status: 'bahaya' }, { lat: -6.1751, lng: 106.8650, name: 'Katulampa', status: 'normal' }];
+      sensors.forEach(s => {
+        const color = s.status === 'normal' ? '#10b981' : s.status === 'waspada' ? '#f59e0b' : s.status === 'siaga' ? '#f97316' : '#ef4444';
+        L.circleMarker([s.lat, s.lng], { radius: 8, fillColor: color, color: '#fff', weight: 2, fillOpacity: 0.8 }).addTo(map).bindPopup(`<b>${s.name}</b><br>Status: ${s.status.toUpperCase()}`);
+      });
+
+      mapRisk = L.map('mapRisk').setView([-6.2088, 106.8456], 11);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapRisk);
+      const zones = [{ lat: -6.2088, lng: 106.8456, radius: 1000, color: '#ef4444', name: 'Zona Merah' }, { lat: -6.2297, lng: 106.8200, radius: 800, color: '#f59e0b', name: 'Zona Oranye' }, { lat: -6.1751, lng: 106.8650, radius: 1200, color: '#10b981', name: 'Zona Hijau' }];
+      zones.forEach(z => L.circle([z.lat, z.lng], { radius: z.radius, fillColor: z.color, color: '#fff', weight: 2, fillOpacity: 0.3 }).addTo(mapRisk).bindPopup(z.name));
+    }
+
+    // Charts
+    let monitoringChart, historyChart;
+    function initCharts() {
+      const ctx = document.getElementById('monitoringChart');
+      if (ctx) monitoringChart = new Chart(ctx.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
+          datasets: [{ label: 'Ketinggian Air (cm)', data: [120, 145, 165, 185, 187, 175], borderColor: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.1)', tension: 0.4, fill: true }, { label: 'Curah Hujan (mm)', data: [5, 18, 32, 42, 40, 28], borderColor: '#f59e0b', backgroundColor: 'rgba(245, 158, 11, 0.1)', tension: 0.4, fill: true }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      const ctx2 = document.getElementById('historyChart');
+      if (ctx2) historyChart = new Chart(ctx2.getContext('2d'), {
+        type: 'bar',
+        data: { labels: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'], datasets: [{ label: 'Rata-rata Ketinggian Air (cm)', data: [145, 152, 168, 187, 175, 160, 155], backgroundColor: '#38bdf8' }] },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    // Real-time
+    function startRealTimeUpdates() {
+      setInterval(() => {
+        const waterLevel = 180 + Math.floor(Math.random() * 15);
+        document.getElementById('waterLevel').textContent = waterLevel + ' cm';
+        document.getElementById('monitorWater').textContent = waterLevel + ' cm';
+        const rainfall = 35 + Math.floor(Math.random() * 15);
+        document.getElementById('rainfall').textContent = rainfall + ' mm/jam';
+        document.getElementById('monitorRain').textContent = rainfall + ' mm/j';
+        if (waterLevel > 200) document.getElementById('alertBanner').style.display = 'flex';
+        if (monitoringChart) { const data = monitoringChart.data.datasets[0].data; data.shift(); data.push(waterLevel); monitoringChart.update('none'); }
+      }, 10000);
+    }
+
+    // CHATBOT
+    let chatInitialized = false;
+    function toggleChatbot() {
+      const win = document.getElementById('chatbotWindow');
+      const btn = document.getElementById('chatbotBtn');
+      if (win.classList.contains('active')) { win.classList.remove('active'); }
+      else {
+        win.classList.add('active');
+        btn.querySelector('.notification-dot').style.display = 'none';
+        if (!chatInitialized) { setTimeout(() => { addBotMessage("Halo! 👋 Aku **Tetes**, asisten virtual BASAH. Aku bisa bantu tentang kondisi banjir, cuaca, prediksi, evakuasi, dan sistem BASAH. Mau tanya apa?"); chatInitialized = true; }, 300); }
+      }
+    }
+
+    function sendMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const msg = input.value.trim();
+      if (!msg) return;
+      addUserMessage(msg);
+      input.value = '';
+      showTyping();
+      setTimeout(() => { hideTyping(); addBotMessage(generateBotResponse(msg)); }, 1000 + Math.random() * 500);
+    }
+
+    function sendQuickReply(text) { addUserMessage(text); showTyping(); setTimeout(() => { hideTyping(); addBotMessage(generateBotResponse(text)); }, 1000); }
+    function addUserMessage(text) { const m = document.getElementById('chatMessages'); const d = document.createElement('div'); d.className = 'message user'; d.textContent = text; m.appendChild(d); m.scrollTop = m.scrollHeight; }
+    function addBotMessage(text) { const m = document.getElementById('chatMessages'); const d = document.createElement('div'); d.className = 'message bot'; d.innerHTML = formatText(text); m.appendChild(d); m.scrollTop = m.scrollHeight; }
+    function showTyping() { const m = document.getElementById('chatMessages'); const d = document.createElement('div'); d.className = 'message bot typing'; d.id = 'typingIndicator'; d.innerHTML = '<span></span><span></span><span></span>'; m.appendChild(d); m.scrollTop = m.scrollHeight; }
+    function hideTyping() { const t = document.getElementById('typingIndicator'); if (t) t.remove(); }
+    function formatText(t) { return t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>'); }
+
+    function generateBotResponse(input) {
+      const text = input.toLowerCase();
+      if (text.match(/kondisi|banjir|status|siaga|sekarang/)) return "📊 **Kondisi Banjir Saat Ini**\n\n• **Pos Ciliwung**: 187 cm - Siaga 2 ⚠️\n• **Curah Hujan**: 42 mm/jam - Tinggi 🔴\n• **Debit**: 24 m³/s - Aman ✅\n• **Tanah**: 78% - Jenuh\n\nStatus: **WASPADA**";
+      if (text.match(/cuaca|hujan|prakiraan/)) return "⛅ **Cuaca Jakarta**\n\n• Suhu: 29°C\n• Hujan Ringan 🌧️\n• Kelembapan: 82%\n\n**Prakiraan:**\n• 15:00 - Hujan Sedang\n• 16:00 - Hujan Deras ⛈️\n• 17:00 - Hujan Ringan";
+      if (text.match(/potensi|prediksi|perkiraan/)) return "🤖 **Prediksi Banjir AI**\n\n**Potensi: 72%** (Tinggi)\n\n**Faktor:**\n• Curah hujan >40mm/jam\n• Tanah jenuh (78%)\n• Pasang laut tinggi\n\n**Saran:** Siapkan tas siaga!";
+      if (text.match(/evakuasi|tips|keselamatan/)) return "🆘 **Tips Evakuasi**\n\n**Saat Banjir:**\n1. JANGAN PANIK\n2. Matikan listrik & gas\n3. Pindah ke lantai atas\n4. Hindari arus deras\n5. Hubungi 112\n\n**Tas Siaga:** Dokumen, obat, air, makanan, senter";
+      if (text.match(/curah hujan|intensitas/)) return "🌧️ **Curah Hujan**: 42 mm/jam (Tinggi 🔴)\n\nKategori: Hujan Deras\nDurasi: 2 jam terakhir\n\nDampak: Debit sungai meningkat signifikan";
+      if (text.match(/ketinggian air|water level/)) return "🌊 **Ketinggian Air**: 187 cm\n\nStatus: **Siaga 2** ⚠️\n\nStandar:\n• <100 cm: Normal\n• 100-150 cm: Waspada\n• 150-200 cm: Siaga\n• >200 cm: Bahaya 🚨";
+      if (text.match(/sensor|iot|perangkat/)) return "📡 **Sensor IoT**: 47 unit aktif\n\n**Jenis:**\n• Ultrasonic: 20 unit\n• Rain Gauge: 15 unit\n• Flow Meter: 7 unit\n• Soil Moisture: 5 unit\n\nUpdate: Setiap 10 detik";
+      if (text.match(/notifikasi|sms|alert/)) return "🔔 **Notifikasi Otomatis**\n\n**Channel:**\n• Push Notification\n• SMS Darurat\n• Sirine Fisik\n\n**Waktu Respon:** <30 detik";
+      if (text.match(/terima kasih|thanks/)) return "Sama-sama! 💧 Stay safe! Tanya lagi ya kalau butuh info!";
+      if (text.match(/halo|hai|hi/)) return "Halo! 👋 Aku **Tetes**, asisten BASAH. Mau tanya soal banjir, cuaca, atau evakuasi?";
+      return "Maaf, aku hanya bisa bantu tentang **banjir, cuaca, prediksi, evakuasi, dan sistem BASAH**. Mau coba tanya yang lain?";
+    }
+
+    document.getElementById('chatInput').addEventListener('keypress', function (e) { if (e.key === 'Enter') sendMessage(e); });
+  </script>
+
+    <!-- INTEGRASI JAVA BACKEND -->
+  <script>
+    // Fungsi untuk mengambil data dari Java Backend Spring Boot
+    async function loadSensorsFromJava() {
+      try {
+        const response = await fetch('http://localhost:8080/api/sensors');
+        const sensors = await response.json();
+        
+        console.log('📊 Data dari Java Backend:', sensors);
+        
+        // Update dashboard dengan data real dari Java
+        updateDashboardWithJavaData(sensors);
+        
+      } catch (error) {
+        console.error('❌ Gagal ambil data dari Java Backend:', error);
+        console.log('💡 Pastikan aplikasi Spring Boot sudah berjalan di port 8080');
+      }
+    }
+
+    // Update UI dashboard dengan data dari Java
+    function updateDashboardWithJavaData(sensors) {
+      // Cari sensor berdasarkan nama
+      const airSensor = sensors.find(s => s.nama && s.nama.includes('Ketinggian'));
+      const hujanSensor = sensors.find(s => s.nama && s.nama.includes('Curah'));
+      const debitSensor = sensors.find(s => s.nama && s.nama.includes('Debit'));
+      const tanahSensor = sensors.find(s => s.nama && s.nama.includes('Tanah'));
+
+      // Update Ketinggian Air
+      if (airSensor) {
+        const waterLevelElement = document.getElementById('waterLevel');
+        const monitorWaterElement = document.getElementById('monitorWater');
+        
+        if (waterLevelElement) {
+          waterLevelElement.textContent = airSensor.nilai.toFixed(0) + ' cm';
+        }
+        if (monitorWaterElement) {
+          monitorWaterElement.textContent = airSensor.nilai.toFixed(0) + ' cm';
+        }
+
+        // Update status badge berdasarkan status dari Java
+        const statusBadge = document.querySelector('#monitoring .status-badge');
+        if (statusBadge && airSensor.status) {
+          statusBadge.className = 'status-badge status-' + airSensor.status.toLowerCase();
+          statusBadge.innerHTML = '<i class="fas fa-exclamation-circle"></i> ' + airSensor.status;
+        }
+
+        console.log('✅ Ketinggian Air updated:', airSensor.nilai, 'cm - Status:', airSensor.status);
+      }
+
+      // Update Curah Hujan
+      if (hujanSensor) {
+        const rainfallElement = document.getElementById('rainfall');
+        const monitorRainElement = document.getElementById('monitorRain');
+        
+        if (rainfallElement) {
+          rainfallElement.textContent = Math.floor(hujanSensor.nilai) + ' mm/jam';
+        }
+        if (monitorRainElement) {
+          monitorRainElement.textContent = Math.floor(hujanSensor.nilai) + ' mm/j';
+        }
+
+        // Update status curah hujan
+        const rainStatusBadge = document.querySelector('#monitoring .card:nth-child(2) .status-badge');
+        if (rainStatusBadge && hujanSensor.status) {
+          rainStatusBadge.className = 'status-badge status-' + hujanSensor.status.toLowerCase();
+          rainStatusBadge.innerHTML = '<i class="fas fa-exclamation-triangle"></i> ' + hujanSensor.status;
+        }
+
+        console.log('✅ Curah Hujan updated:', hujanSensor.nilai, 'mm/jam');
+      }
+
+      // Update Debit Sungai (jika ada)
+      if (debitSensor) {
+        const debitElement = document.querySelector('#monitoring .card:nth-child(3) > div:nth-child(2)');
+        if (debitElement) {
+          debitElement.textContent = debitSensor.nilai.toFixed(1) + ' m³/s';
+        }
+        console.log('✅ Debit Sungai updated:', debitSensor.nilai, 'm³/s');
+      }
+
+      // Update Tanah Basah (jika ada)
+      if (tanahSensor) {
+        const tanahElement = document.querySelector('#monitoring .card:nth-child(4) > div:nth-child(2)');
+        if (tanahElement) {
+          tanahElement.textContent = Math.floor(tanahSensor.nilai) + '%';
+        }
+        console.log('✅ Kelembapan Tanah updated:', tanahSensor.nilai, '%');
+      }
+
+      // Tampilkan alert banner jika status BAHAYA atau WASPADA
+      const alertBanner = document.getElementById('alertBanner');
+      const dangerSensors = sensors.filter(s => s.status === 'BAHAYA' || s.status === 'WASPADA');
+      
+      if (dangerSensors.length > 0 && alertBanner) {
+        alertBanner.style.display = 'flex';
+        const firstDanger = dangerSensors[0];
+        alertBanner.querySelector('div div:nth-child(2)').textContent = 
+          `${firstDanger.nama} di ${firstDanger.lokasi} mencapai ${firstDanger.nilai} - Status: ${firstDanger.status}`;
+      } else if (alertBanner) {
+        alertBanner.style.display = 'none';
+      }
+
+      // Update alert count
+      const alertCount = document.getElementById('alertCount');
+      if (alertCount && dangerSensors.length > 0) {
+        alertCount.textContent = dangerSensors.length;
+      }
+
+      console.log('🎯 Dashboard updated dengan data dari Java Backend');
+    }
+
+    // Fungsi untuk menambah sensor baru (CREATE - untuk testing)
+    async function tambahSensorBaru(nama, lokasi, nilai, thresholdWaspada, thresholdBahaya) {
+      try {
+        await fetch('http://localhost:8080/api/sensors', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nama: nama,
+            lokasi: lokasi,
+            nilai: nilai,
+            thresholdWaspada: thresholdWaspada || 50,
+            thresholdBahaya: thresholdBahaya || 100,
+            status: "AMAN"
+          })
+        });
+        console.log('✅ Sensor berhasil ditambahkan');
+        loadSensorsFromJava(); // Refresh data
+      } catch (error) {
+        console.error('❌ Gagal tambah sensor:', error);
+      }
+    }
+
+    // Fungsi untuk update sensor (UPDATE - untuk testing)
+    async function updateSensor(id, nilaiBaru) {
+      try {
+        const response = await fetch(`http://localhost:8080/api/sensors/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nilai: nilaiBaru })
+        });
+        console.log('✅ Sensor berhasil diupdate');
+        loadSensorsFromJava(); // Refresh data
+      } catch (error) {
+        console.error('❌ Gagal update sensor:', error);
+      }
+    }
+
+    // Load data dari Java saat halaman pertama kali dibuka
+    window.addEventListener('load', function() {
+      console.log('🚀 BASAH Dashboard loaded - Connecting to Java Backend...');
+      
+      // Tunggu sebentar setelah login berhasil
+      setTimeout(() => {
+        loadSensorsFromJava();
+      }, 500);
+    });
+
+    // Auto-refresh data setiap 5 detik (lebih cepat dari default 10 detik)
+    const javaBackendInterval = setInterval(() => {
+      if (document.getElementById('mainApp').style.display !== 'none') {
+        loadSensorsFromJava();
+      }
+    }, 5000);
+
+    // Override fungsi startRealTimeUpdates yang sudah ada
+    const originalStartRealTimeUpdates = window.startRealTimeUpdates;
+    window.startRealTimeUpdates = function() {
+      console.log('📡 Real-time updates started - Using Java Backend data');
+      // Tetap jalankan fungsi asli untuk chart updates
+      if (originalStartRealTimeUpdates) {
+        originalStartRealTimeUpdates();
+      }
+    };
+
+    // Log saat halaman dimuat
+    console.log('%c💧 BASAH - Banjir Alert System and Hazard', 'font-size: 20px; font-weight: bold; color: #0ea5e9;');
+    console.log('%c✅ Terhubung dengan Java Spring Boot Backend', 'font-size: 14px; color: #10b981;');
+    console.log('%c📍 Backend URL: http://localhost:8080/api/sensors', 'font-size: 12px; color: #64748b;');
+  </script>
+
+  <!-- INTEGRASI PREDIKSI CUACA REAL-TIME -->
+<script>
+  // Fetch prediksi dari Java Backend
+  async function loadPrediksiFromJava() {
+    try {
+      const response = await fetch('http://localhost:8080/api/prediksi');
+      const prediksi = await response.json();
+      
+      console.log('🌦️ Data Prediksi:', prediksi);
+      updatePrediksiUI(prediksi);
+      
+    } catch (error) {
+      console.error('❌ Gagal ambil prediksi:', error);
+    }
+  }
+
+  // Update UI prediksi di dashboard dan halaman cuaca
+  function updatePrediksiUI(p) {
+    // === 1. UPDATE CARD "Prediksi Banjir" DI DASHBOARD ===
+    const cardPrediksi = document.querySelectorAll('.card-title');
+    cardPrediksi.forEach(title => {
+      if (title.textContent.includes('Prediksi Banjir')) {
+        const card = title.closest('.card');
+        if (card) {
+          const bigNumber = card.querySelector('div[style*="font-size: 48px"]');
+          const desc = card.querySelector('div[style*="color: #64748b; font-size: 14px"]');
+          
+          if (bigNumber) {
+            bigNumber.textContent = p.persentaseRisiko.toFixed(0) + '%';
+            // Ubah warna berdasarkan risiko
+            if (p.persentaseRisiko > 70) bigNumber.style.color = '#ef4444';
+            else if (p.persentaseRisiko > 50) bigNumber.style.color = '#f59e0b';
+            else bigNumber.style.color = '#10b981';
+          }
+          if (desc) {
+            desc.textContent = `Potensi banjir di ${p.lokasi} (6 jam)`;
+          }
+        }
+      }
+    });
+
+    // === 2. UPDATE WEATHER WIDGET DI DASHBOARD ===
+    const weatherWidgets = document.querySelectorAll('.weather-widget');
+    weatherWidgets.forEach(widget => {
+      const lokasiEl = widget.querySelector('div[style*="font-size: 14px"]');
+      const tempEl = widget.querySelector('.weather-temp');
+      const kondisiEl = widget.querySelector('div[style*="font-size: 18px"]');
+      const kelembapanEl = widget.querySelectorAll('div[style*="font-weight: 600"]');
+      const anginEl = widget.querySelectorAll('div[style*="font-weight: 600"]');
+      
+      if (lokasiEl && !lokasiEl.textContent.includes('Prediksi')) {
+        lokasiEl.textContent = 'Cuaca ' + p.lokasi;
+      }
+      if (tempEl) tempEl.textContent = p.suhu.toFixed(0) + '°C';
+      if (kondisiEl && kondisiEl.textContent.includes('Hujan') || kondisiEl.textContent.includes('⛈️') || kondisiEl.textContent.includes('🌧️')) {
+        const emoji = getEmoji(p.kondisiCuaca);
+        kondisiEl.textContent = emoji + ' ' + p.kondisiCuaca;
+      }
+      
+      // Update kelembapan dan angin di widget
+      const subItems = widget.querySelectorAll('div[style*="font-weight: 600"]');
+      subItems.forEach(item => {
+        const label = item.previousElementSibling;
+        if (label) {
+          if (label.textContent.includes('Kelembapan')) {
+            item.textContent = p.kelembapan.toFixed(0) + '%';
+          } else if (label.textContent.includes('Angin')) {
+            item.textContent = p.kecepatanAngin.toFixed(0) + ' km/h';
+          }
+        }
+      });
+    });
+
+    // === 3. UPDATE HALAMAN CUACA & PREDIKSI ===
+    const cuacaSection = document.getElementById('cuaca');
+    if (cuacaSection) {
+      // Update judul lokasi
+      const lokasiJudul = cuacaSection.querySelector('div[style*="font-size: 14px; opacity: 0.9"]');
+      if (lokasiJudul) lokasiJudul.textContent = p.lokasi;
+      
+      // Update suhu besar
+      const suhuBig = cuacaSection.querySelector('.weather-temp');
+      if (suhuBig) suhuBig.textContent = p.suhu.toFixed(0) + '°C';
+      
+      // Update kelembapan, angin, tekanan di halaman cuaca
+      const itemsCuaca = cuacaSection.querySelectorAll('div[style*="font-weight: 600; font-size: 18px"]');
+      itemsCuaca.forEach((item, index) => {
+        if (index === 0) item.textContent = p.kelembapan.toFixed(0) + '%';
+        else if (index === 1) item.textContent = p.kecepatanAngin.toFixed(0) + ' km/h';
+        else if (index === 2) item.textContent = Math.floor(3 + Math.random() * 8); // UV Index
+        else if (index === 3) item.textContent = Math.floor(1005 + Math.random() * 15) + ' hPa';
+      });
+
+      // Update card AI Prediksi
+      const aiCard = cuacaSection.querySelector('div[style*="background: linear-gradient(135deg, #1e293b"]');
+      if (aiCard) {
+        const bigNum = aiCard.querySelector('div[style*="font-size: 64px"]');
+        const desc = aiCard.querySelector('div[style*="font-size: 18px"]');
+        
+        if (bigNum) {
+          bigNum.textContent = p.persentaseRisiko.toFixed(0) + '%';
+          if (p.persentaseRisiko > 70) bigNum.style.color = '#ef4444';
+          else if (p.persentaseRisiko > 50) bigNum.style.color = '#f59e0b';
+          else bigNum.style.color = '#10b981';
+        }
+        if (desc) desc.textContent = `Potensi Banjir di ${p.lokasi} (6 jam)`;
+        
+        // Update faktor pemicu
+        const faktorList = aiCard.querySelectorAll('li');
+        if (faktorList.length > 0 && p.faktorPemicu) {
+          faktorList.forEach((li, idx) => {
+            if (p.faktorPemicu[idx]) {
+              li.textContent = '• ' + p.faktorPemicu[idx];
+            } else {
+              li.textContent = '• -';
+            }
+          });
+        }
+      }
+    }
+
+    console.log(`✅ Prediksi updated: ${p.lokasi} - ${p.persentaseRisiko}% - ${p.kondisiCuaca}`);
+  }
+
+  // Helper untuk emoji cuaca
+  function getEmoji(kondisi) {
+    const map = {
+      'Hujan Ringan': '🌧️',
+      'Hujan Sedang': '🌦️',
+      'Hujan Deras': '⛈️',
+      'Berawan': '☁️',
+      'Mendung': '🌥️',
+      'Petir': '⚡'
+    };
+    return map[kondisi] || '⛅';
+  }
+
+  // Jalankan saat halaman load
+  window.addEventListener('load', () => {
+    setTimeout(() => loadPrediksiFromJava(), 800);
+  });
+
+  // Auto-refresh prediksi setiap 5 detik
+  setInterval(() => {
+    if (document.getElementById('mainApp').style.display !== 'none') {
+      loadPrediksiFromJava();
+    }
+  }, 5000);
+</script>
+
+<!-- INTEGRASI RIWAYAT DATA REAL-TIME -->
+<script>
+  let historyChart;
+
+  // Inisialisasi chart riwayat
+  function initHistoryChart() {
+    const ctx = document.getElementById('historyChart');
+    if (ctx) {
+      historyChart = new Chart(ctx.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
+          datasets: [{
+            label: 'Rata-rata Ketinggian Air (cm)',
+            data: [145, 152, 168, 187, 175, 160, 155],
+            backgroundColor: '#38bdf8'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: true,
+              position: 'top'
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 200
+            }
+          }
+        }
+      });
+    }
+  }
+
+  // Fetch data riwayat dari Java Backend
+  async function loadRiwayatData(tanggal, sensor) {
+    try {
+      const response = await fetch(`http://localhost:8080/api/riwayat?tanggal=${tanggal}&sensor=${encodeURIComponent(sensor)}`);
+      const data = await response.json();
+      
+      console.log('📊 Data Riwayat:', data);
+      updateHistoryChart(data);
+      
+    } catch (error) {
+      console.error(' Gagal ambil data riwayat:', error);
+    }
+  }
+
+  // Update chart dengan data dari Java
+  function updateHistoryChart(data) {
+    if (historyChart) {
+      // Update data chart
+      historyChart.data.datasets[0].data = data.dataHarian;
+      historyChart.data.datasets[0].label = `Rata-rata ${data.sensor} (cm)`;
+      
+      // Update warna berdasarkan nilai
+      const avg = data.rataRata;
+      if (avg > 180) {
+        historyChart.data.datasets[0].backgroundColor = '#ef4444'; // Merah (bahaya)
+      } else if (avg > 150) {
+        historyChart.data.datasets[0].backgroundColor = '#f59e0b'; // Oranye (waspada)
+      } else {
+        historyChart.data.datasets[0].backgroundColor = '#38bdf8'; // Biru (aman)
+      }
+      
+      historyChart.update();
+      
+      console.log(`✅ Chart updated: ${data.sensor} - Rata-rata: ${data.rataRata.toFixed(2)} cm`);
+    }
+  }
+
+  // Event listener untuk filter tanggal
+  document.addEventListener('DOMContentLoaded', function() {
+    // Inisialisasi chart
+    initHistoryChart();
+
+    // Cari input tanggal di halaman riwayat
+    const dateInputs = document.querySelectorAll('input[type="date"]');
+    const sensorSelect = document.querySelector('select');
+    const filterButton = document.querySelector('button[style*="background: #38bdf8"]');
+
+    // Set tanggal default (hari ini)
+    const today = new Date().toISOString().split('T')[0];
+    if (dateInputs.length >= 2) {
+      dateInputs[0].value = today;
+      dateInputs[1].value = today;
+    }
+
+    // Load data awal
+    setTimeout(() => {
+      loadRiwayatData(today, 'Ketinggian Air');
+    }, 1000);
+
+    // Event listener untuk tombol filter
+    if (filterButton) {
+      filterButton.addEventListener('click', function() {
+        const startDate = dateInputs[0].value;
+        const endDate = dateInputs[1].value;
+        const selectedSensor = sensorSelect ? sensorSelect.value : 'Ketinggian Air';
+
+        console.log(`🔍 Filter: ${startDate} sampai ${endDate} - Sensor: ${selectedSensor}`);
+
+        // Load data untuk tanggal akhir (atau bisa di-loop untuk range)
+        if (endDate) {
+          loadRiwayatData(endDate, selectedSensor);
+        } else if (startDate) {
+          loadRiwayatData(startDate, selectedSensor);
+        }
+      });
+    }
+
+    // Auto-update saat user ganti tanggal
+    dateInputs.forEach(input => {
+      input.addEventListener('change', function() {
+        const selectedSensor = sensorSelect ? sensorSelect.value : 'Ketinggian Air';
+        loadRiwayatData(this.value, selectedSensor);
+      });
+    });
+
+    // Auto-update saat user ganti sensor
+    if (sensorSelect) {
+      sensorSelect.addEventListener('change', function() {
+        const selectedDate = dateInputs[1].value || dateInputs[0].value || today;
+        loadRiwayatData(selectedDate, this.value);
+      });
+    }
+  });
+</script>
+
+<!-- MODAL FORM TAMBAH/EDIT PENGGUNA -->
+<div id="userModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;">
+  <div style="background: white; border-radius: 16px; padding: 32px; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <h2 style="font-family: 'Poppins', sans-serif; font-size: 24px; font-weight: 700; color: #1e293b;" id="modalTitle">Tambah Pengguna</h2>
+      <button onclick="closeUserModal()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #64748b;">&times;</button>
+    </div>
+    <form id="userForm" onsubmit="saveUser(event)">
+      <input type="hidden" id="userId">
+      <div style="margin-bottom: 20px;">
+        <label style="display: block; font-weight: 600; color: #334155; margin-bottom: 8px;">Nama</label>
+        <input type="text" id="userName" required class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="Nama lengkap">
+      </div>
+      <div style="margin-bottom: 20px;">
+        <label style="display: block; font-weight: 600; color: #334155; margin-bottom: 8px;">Email</label>
+        <input type="email" id="userEmail" required class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="email@basah.id">
+      </div>
+      <div style="margin-bottom: 20px;">
+        <label style="display: block; font-weight: 600; color: #334155; margin-bottom: 8px;">Role</label>
+        <select id="userRole" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+          <option value="Admin">Admin</option>
+          <option value="Operator">Operator</option>
+        </select>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button type="button" onclick="closeUserModal()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg">Batal</button>
+        <button type="submit" class="px-4 py-2 bg-blue-500 text-white rounded-lg">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- CRUD PENGGUNA JAVASCRIPT -->
+<script>
+  let allUsers = [];
+
+  // Load semua pengguna
+  async function loadPengguna() {
+    try {
+      const response = await fetch('http://localhost:8080/api/pengguna');
+      allUsers = await response.json();
+      console.log('👥 Data Pengguna:', allUsers);
+      renderUserTable(allUsers);
+    } catch (error) {
+      console.error('❌ Gagal load pengguna:', error);
+    }
+  }
+
+  // Render tabel pengguna
+  function renderUserTable(users) {
+    const tableBody = document.querySelector('#pengguna tbody');
+    if (!tableBody) return;
+
+    tableBody.innerHTML = '';
+    
+    users.forEach(user => {
+      const row = document.createElement('tr');
+      row.style.borderBottom = '1px solid #f1f5f9';
+      
+      const statusColor = user.status === 'Aktif' ? '#10b981' : '#ef4444';
+      const roleBg = user.role === 'Admin' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700';
+      const initial = user.nama.charAt(0).toUpperCase();
+      const avatarBg = user.role === 'Admin' ? 'linear-gradient(135deg, #38bdf8, #0ea5e9)' : 'linear-gradient(135deg, #10b981, #059669)';
+      
+      row.innerHTML = `
+        <td style="padding: 16px 12px;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="width: 40px; height: 40px; background: ${avatarBg}; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 600;">
+              ${initial}
+            </div>
+            <div>
+              <div style="font-weight: 600; color: #1e293b;">${user.nama}</div>
+            </div>
+          </div>
+        </td>
+        <td style="padding: 16px 12px; color: #64748b;">${user.email}</td>
+        <td style="padding: 16px 12px;">
+          <span style="background: ${roleBg === 'bg-green-100 text-green-700' ? '#dcfce7' : '#dbeafe'}; color: ${roleBg === 'bg-green-100 text-green-700' ? '#166534' : '#1e40af'}; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 600;">
+            ${user.role}
+          </span>
+        </td>
+        <td style="padding: 16px 12px;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span style="color: ${statusColor}; font-weight: 600;">● ${user.status}</span>
+            <div style="display: flex; gap: 8px;">
+              <button onclick="editUser(${user.id})" style="background: #fbbf24; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px;">
+                <i class="fas fa-edit"></i>
+              </button>
+              <button onclick="deleteUser(${user.id})" style="background: #ef4444; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px;">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        </td>
+      `;
+      
+      tableBody.appendChild(row);
+    });
+  }
+
+  // Buka modal tambah
+  function openAddModal() {
+    document.getElementById('modalTitle').textContent = 'Tambah Pengguna';
+    document.getElementById('userForm').reset();
+    document.getElementById('userId').value = '';
+    document.getElementById('userModal').style.display = 'flex';
+  }
+
+  // Tutup modal
+  function closeUserModal() {
+    document.getElementById('userModal').style.display = 'none';
+  }
+
+  // Edit user
+  async function editUser(id) {
+    const user = allUsers.find(u => u.id === id);
+    if (!user) return;
+
+    document.getElementById('modalTitle').textContent = 'Edit Pengguna';
+    document.getElementById('userId').value = user.id;
+    document.getElementById('userName').value = user.nama;
+    document.getElementById('userEmail').value = user.email;
+    document.getElementById('userRole').value = user.role;
+    document.getElementById('userModal').style.display = 'flex';
+  }
+
+  // Simpan user (Create/Update)
+  async function saveUser(event) {
+    event.preventDefault();
+    
+    const id = document.getElementById('userId').value;
+    const userData = {
+      nama: document.getElementById('userName').value,
+      email: document.getElementById('userEmail').value,
+      role: document.getElementById('userRole').value,
+      status: 'Aktif'
+    };
+
+    try {
+      if (id) {
+        // UPDATE
+        await fetch(`http://localhost:8080/api/pengguna/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(userData)
+        });
+        console.log('✏️ User berhasil diupdate');
+      } else {
+        // CREATE
+        await fetch('http://localhost:8080/api/pengguna', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(userData)
+        });
+        console.log('✅ User berhasil ditambahkan');
+      }
+      
+      closeUserModal();
+      loadPengguna();
+    } catch (error) {
+      console.error('❌ Gagal simpan user:', error);
+    }
+  }
+
+  // Delete user
+  async function deleteUser(id) {
+    if (!confirm('Yakin ingin menghapus pengguna ini?')) return;
+
+    try {
+      await fetch(`http://localhost:8080/api/pengguna/${id}`, {
+        method: 'DELETE'
+      });
+      console.log('🗑️ User berhasil dihapus');
+      loadPengguna();
+    } catch (error) {
+      console.error('❌ Gagal hapus user:', error);
+    }
+  }
+
+  // Search user
+  async function searchUser(keyword) {
+    if (!keyword) {
+      loadPengguna();
+      return;
+    }
+
+    try {
+      const response = await fetch(`http://localhost:8080/api/pengguna/search?keyword=${encodeURIComponent(keyword)}`);
+      const users = await response.json();
+      renderUserTable(users);
+    } catch (error) {
+      console.error('❌ Gagal search:', error);
+    }
+  }
+
+  // Toggle status user
+  async function toggleStatus(id) {
+    try {
+      await fetch(`http://localhost:8080/api/pengguna/${id}/toggle-status`, {
+        method: 'PATCH'
+      });
+      loadPengguna();
+    } catch (error) {
+      console.error('❌ Gagal toggle status:', error);
+    }
+  }
+
+  // Inisialisasi saat halaman load
+  document.addEventListener('DOMContentLoaded', function() {
+    // Cari search input
+    const searchInput = document.querySelector('input[placeholder="Cari pengguna..."]');
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => searchUser(e.target.value));
+    }
+
+    // Cari tombol tambah pengguna
+    const addButton = document.querySelector('button[style*="background: #38bdf8"]');
+    if (addButton) {
+      addButton.onclick = openAddModal;
+    }
+
+    // Load data awal
+    setTimeout(() => loadPengguna(), 500);
+  });
+
+  // Tutup modal jika klik di luar
+  document.getElementById('userModal')?.addEventListener('click', function(e) {
+    if (e.target === this) closeUserModal();
+  });
+</script>
+
+<!-- CRUD SENSOR DEVICES JAVASCRIPT -->
+<script>
+  let allSensorDevices = [];
+
+  // Load semua sensor devices
+  async function loadSensorDevices() {
+    try {
+      const response = await fetch('http://localhost:8080/api/sensor-devices');
+      allSensorDevices = await response.json();
+      console.log('📡 Data Sensor Devices:', allSensorDevices);
+      renderSensorTable(allSensorDevices);
+      updateSensorStats();
+    } catch (error) {
+      console.error('❌ Gagal load sensor devices:', error);
+    }
+  }
+
+  // Render tabel sensor devices
+  function renderSensorTable(devices) {
+    const tableBody = document.querySelector('#sensor tbody');
+    if (!tableBody) return;
+
+    tableBody.innerHTML = '';
+    
+    devices.forEach(device => {
+      const row = document.createElement('tr');
+      row.style.borderBottom = '1px solid #f1f5f9';
+      
+      // Status color
+      let statusColor = '#10b981'; // Online - hijau
+      if (device.status === 'Maintenance') statusColor = '#f59e0b'; // Oranye
+      else if (device.status === 'Offline') statusColor = '#ef4444'; // Merah
+      
+      // Baterai color
+      let bateraiColor = '#10b981';
+      if (device.baterai < 50) bateraiColor = '#f59e0b';
+      if (device.baterai < 20) bateraiColor = '#ef4444';
+      
+      row.innerHTML = `
+        <td style="padding: 16px 12px; font-weight: 600;">${device.idSensor}</td>
+        <td style="padding: 16px 12px;">${device.lokasi}</td>
+        <td style="padding: 16px 12px; color: #64748b;">${device.tipe}</td>
+        <td style="padding: 16px 12px;">
+          <span style="color: ${statusColor}; font-weight: 600;">● ${device.status}</span>
+        </td>
+        <td style="padding: 16px 12px;">
+          <div style="width: 60px; height: 6px; background: #e2e8f0; border-radius: 3px;">
+            <div style="width: ${device.baterai}%; height: 100%; background: ${bateraiColor}; border-radius: 3px;"></div>
+          </div>
+          <div style="font-size: 12px; color: #64748b; margin-top: 4px;">${device.baterai.toFixed(0)}%</div>
+        </td>
+        <td style="padding: 16px 12px;">
+          <div style="display: flex; gap: 8px;">
+            <button onclick="editSensor('${device.idSensor}')" style="background: #fbbf24; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px;">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button onclick="deleteSensor('${device.idSensor}')" style="background: #ef4444; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px;">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </td>
+      `;
+      
+      tableBody.appendChild(row);
+    });
+  }
+
+  // Update stats
+  async function updateSensorStats() {
+    try {
+      const response = await fetch('http://localhost:8080/api/sensor-devices/stats');
+      const stats = await response.json();
+      
+      const statsElement = document.getElementById('sensorStats');
+      if (statsElement) {
+        statsElement.innerHTML = `
+          <span style="color: #10b981; font-weight: 600;">${stats.online}</span> Aktif · 
+          <span style="color: #f59e0b; font-weight: 600;">${stats.maintenance}</span> Maintenance
+        `;
+      }
+    } catch (error) {
+      console.error('❌ Gagal load stats:', error);
+    }
+  }
+
+  // Buka modal tambah
+  function openAddSensorModal() {
+    document.getElementById('sensorModalTitle').textContent = 'Tambah Sensor';
+    document.getElementById('sensorForm').reset();
+    document.getElementById('sensorDeviceId').value = '';
+    document.getElementById('sensorDeviceIdInput').value = '';
+    document.getElementById('sensorModal').style.display = 'flex';
+  }
+
+  // Tutup modal
+  function closeSensorModal() {
+    document.getElementById('sensorModal').style.display = 'none';
+  }
+
+  // Edit sensor
+  function editSensor(idSensor) {
+    const device = allSensorDevices.find(d => d.idSensor === idSensor);
+    if (!device) return;
+
+    document.getElementById('sensorModalTitle').textContent = 'Edit Sensor';
+    document.getElementById('sensorDeviceId').value = device.idSensor;
+    document.getElementById('sensorDeviceIdInput').value = device.idSensor;
+    document.getElementById('sensorDeviceLokasi').value = device.lokasi;
+    document.getElementById('sensorDeviceTipe').value = device.tipe;
+    document.getElementById('sensorDeviceStatus').value = device.status;
+    document.getElementById('sensorDeviceBaterai').value = device.baterai;
+    document.getElementById('sensorModal').style.display = 'flex';
+  }
+
+  // Simpan sensor (Create/Update)
+  async function saveSensor(event) {
+    event.preventDefault();
+    
+    const idSensor = document.getElementById('sensorDeviceId').value;
+    const customId = document.getElementById('sensorDeviceIdInput').value;
+    const sensorData = {
+      idSensor: customId || null,
+      lokasi: document.getElementById('sensorDeviceLokasi').value,
+      tipe: document.getElementById('sensorDeviceTipe').value,
+      status: document.getElementById('sensorDeviceStatus').value,
+      baterai: parseFloat(document.getElementById('sensorDeviceBaterai').value)
+    };
+
+    try {
+      if (idSensor) {
+        // UPDATE
+        await fetch(`http://localhost:8080/api/sensor-devices/${idSensor}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(sensorData)
+        });
+        console.log('✏️ Sensor berhasil diupdate');
+      } else {
+        // CREATE
+        await fetch('http://localhost:8080/api/sensor-devices', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(sensorData)
+        });
+        console.log('✅ Sensor berhasil ditambahkan');
+      }
+      
+      closeSensorModal();
+      loadSensorDevices();
+    } catch (error) {
+      console.error('❌ Gagal simpan sensor:', error);
+    }
+  }
+
+  // Delete sensor
+  async function deleteSensor(idSensor) {
+    if (!confirm('Yakin ingin menghapus sensor ini?')) return;
+
+    try {
+      await fetch(`http://localhost:8080/api/sensor-devices/${idSensor}`, {
+        method: 'DELETE'
+      });
+      console.log('️ Sensor berhasil dihapus');
+      loadSensorDevices();
+    } catch (error) {
+      console.error('❌ Gagal hapus sensor:', error);
+    }
+  }
+
+  // Inisialisasi saat halaman load
+  document.addEventListener('DOMContentLoaded', function() {
+    // Load data awal setelah delay
+    setTimeout(() => loadSensorDevices(), 600);
+  });
+
+  // Tutup modal jika klik di luar
+  document.getElementById('sensorModal')?.addEventListener('click', function(e) {
+    if (e.target === this) closeSensorModal();
+  });
+</script>
+
+</body>
+
+</html>
